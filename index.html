@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIRS / Sepsis Screener — คลินิกหมอนุ่น</title>
+<style>
+  :root {
+    --blue: #1565C0;
+    --blue-light: #E3F2FD;
+    --green: #2E7D32;
+    --green-light: #E8F5E9;
+    --yellow: #F9A825;
+    --yellow-light: #FFFDE7;
+    --orange: #E65100;
+    --orange-light: #FFF3E0;
+    --red: #B71C1C;
+    --red-light: #FFEBEE;
+    --grey: #546E7A;
+    --grey-light: #ECEFF1;
+    --white: #FFFFFF;
+    --font: 'Sarabun', 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    background: #F0F4F8;
+    min-height: 100vh;
+    padding: 16px;
+    color: #1A2332;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+
+  .header {
+    background: linear-gradient(135deg, var(--blue) 0%, #1976D2 100%);
+    color: white;
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 16px rgba(21,101,192,0.3);
+  }
+  .header h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: 4px; }
+  .header p { font-size: 0.85rem; opacity: 0.85; }
+  .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    margin-top: 6px;
+  }
+
+  .card {
+    background: white;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  }
+  .card-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--blue);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .icon {
+    width: 28px; height: 28px;
+    background: var(--blue-light);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--grey);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  input, select {
+    border: 2px solid #E0E7EF;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 1rem;
+    font-family: var(--font);
+    background: #FAFBFC;
+    color: #1A2332;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(21,101,192,0.12);
+    background: white;
+  }
+  .unit {
+    font-size: 0.72rem;
+    color: #90A4AE;
+    margin-top: 2px;
+  }
+
+  .age-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .btn-calc {
+    width: 100%;
+    background: linear-gradient(135deg, var(--blue) 0%, #1976D2 100%);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    font-family: var(--font);
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 12px rgba(21,101,192,0.3);
+    margin-top: 4px;
+  }
+  .btn-calc:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(21,101,192,0.35); }
+  .btn-calc:active { transform: translateY(0); }
+
+  .btn-reset {
+    width: 100%;
+    background: white;
+    color: var(--grey);
+    border: 2px solid #E0E7EF;
+    border-radius: 12px;
+    padding: 11px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-family: var(--font);
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-top: 8px;
+  }
+  .btn-reset:hover { border-color: var(--grey); color: #37474F; }
+
+  /* Result cards */
+  .result-hidden { display: none; }
+
+  .result-section { margin-bottom: 16px; }
+
+  .score-banner {
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .score-circle {
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-size: 1.5rem; font-weight: 800;
+    flex-shrink: 0;
+    border: 3px solid rgba(255,255,255,0.6);
+  }
+  .score-circle .lbl { font-size: 0.55rem; font-weight: 600; letter-spacing: 0.5px; opacity: 0.85; }
+  .score-info h2 { font-size: 1.05rem; font-weight: 700; }
+  .score-info p { font-size: 0.82rem; opacity: 0.85; margin-top: 3px; }
+
+  /* Color themes */
+  .theme-green  { background: var(--green-light); color: var(--green); }
+  .theme-yellow { background: var(--yellow-light); color: #5D4037; }
+  .theme-orange { background: var(--orange-light); color: var(--orange); }
+  .theme-red    { background: var(--red-light);    color: var(--red); }
+
+  .theme-green  .score-circle { background: var(--green);  color: white; }
+  .theme-yellow .score-circle { background: var(--yellow); color: white; }
+  .theme-orange .score-circle { background: var(--orange); color: white; }
+  .theme-red    .score-circle { background: var(--red);    color: white; }
+
+  /* Detail rows */
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .detail-item {
+    background: #F8FAFC;
+    border-radius: 10px;
+    padding: 10px 12px;
+    border-left: 3px solid #E0E7EF;
+  }
+  .detail-item.warn { border-left-color: var(--yellow); background: var(--yellow-light); }
+  .detail-item.danger { border-left-color: var(--red); background: var(--red-light); }
+  .detail-item.normal { border-left-color: var(--green); background: var(--green-light); }
+  .detail-item .param { font-size: 0.7rem; font-weight: 700; color: var(--grey); text-transform: uppercase; }
+  .detail-item .val { font-size: 0.95rem; font-weight: 700; margin: 1px 0; }
+  .detail-item .ref { font-size: 0.68rem; color: #90A4AE; }
+
+  /* SIRS criteria */
+  .sirs-box {
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .sirs-title { font-size: 0.85rem; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .sirs-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 0;
+    font-size: 0.82rem;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+  }
+  .sirs-item:last-child { border-bottom: none; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot-red    { background: var(--red); }
+  .dot-green  { background: var(--green); }
+  .dot-grey   { background: #B0BEC5; }
+
+  /* Action box */
+  .action-box {
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .action-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .action-item {
+    font-size: 0.82rem;
+    padding: 4px 0;
+    display: flex; gap: 8px;
+  }
+  .action-num {
+    font-weight: 700; min-width: 18px;
+  }
+
+  /* SIRS met big alert */
+  .sepsis-alert {
+    background: linear-gradient(135deg, #B71C1C 0%, #C62828 100%);
+    color: white;
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 4px 14px rgba(183,28,28,0.35);
+  }
+  .sepsis-alert .big-icon { font-size: 2rem; }
+  .sepsis-alert h3 { font-size: 1rem; font-weight: 800; }
+  .sepsis-alert p { font-size: 0.8rem; opacity: 0.9; margin-top: 2px; }
+
+  .monitor-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: white;
+    border: 2px solid currentColor;
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-right: 6px;
+    margin-top: 6px;
+  }
+
+  .ref-note {
+    background: #F8FAFC;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.72rem;
+    color: #90A4AE;
+    margin-top: 10px;
+    line-height: 1.6;
+  }
+
+  .pops-row {
+    display: flex; flex-direction: column; gap: 4px;
+    margin-bottom: 10px;
+  }
+  .pops-bar {
+    display: flex; gap: 2px; height: 8px;
+  }
+  .pops-seg {
+    flex: 1;
+    border-radius: 4px;
+    background: #E0E7EF;
+  }
+  .pops-seg.active-green  { background: var(--green); }
+  .pops-seg.active-yellow { background: var(--yellow); }
+  .pops-seg.active-orange { background: var(--orange); }
+  .pops-seg.active-red    { background: var(--red); }
+
+  hr.divider { border: none; border-top: 1.5px solid #E0E7EF; margin: 12px 0; }
+
+  @media (max-width: 400px) {
+    .form-grid, .age-row, .detail-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏥 Pediatric SIRS / Sepsis Screener</h1>
+  <p>ประเมินเด็กที่สงสัย Sepsis โดยใช้ Vital Signs</p>
+  <span class="badge">POPS · คลินิกหมอนุ่น ภูเขียว</span>
+</div>
+
+<!-- INPUT CARD -->
+<div class="card" id="inputCard">
+  <div class="card-title"><div class="icon">📋</div>กรอกข้อมูลผู้ป่วย</div>
+
+  <!-- Age -->
+  <div class="card-title" style="font-size:0.8rem;color:#546E7A;margin-bottom:8px;">อายุผู้ป่วย</div>
+  <div class="age-row" style="margin-bottom:14px;">
+    <div class="form-group">
+      <label>อายุ (ปี)</label>
+      <input type="number" id="ageYear" min="0" max="18" placeholder="0" step="1">
+    </div>
+    <div class="form-group">
+      <label>อายุ (เดือน)</label>
+      <input type="number" id="ageMonth" min="0" max="11" placeholder="0" step="1">
+    </div>
+  </div>
+
+  <div class="card-title" style="font-size:0.8rem;color:#546E7A;margin-bottom:8px;">Vital Signs</div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label>Temp (°C)</label>
+      <input type="number" id="temp" step="0.1" min="30" max="45" placeholder="เช่น 38.5">
+      <div class="unit">°C</div>
+    </div>
+    <div class="form-group">
+      <label>HR (bpm)</label>
+      <input type="number" id="hr" step="1" min="20" max="300" placeholder="เช่น 140">
+      <div class="unit">ครั้ง/นาที</div>
+    </div>
+    <div class="form-group">
+      <label>RR (ครั้ง/นาที)</label>
+      <input type="number" id="rr" step="1" min="5" max="120" placeholder="เช่น 35">
+      <div class="unit">ครั้ง/นาที</div>
+    </div>
+    <div class="form-group">
+      <label>SBP (mmHg)</label>
+      <input type="number" id="sbp" step="1" min="30" max="250" placeholder="เช่น 90">
+      <div class="unit">mmHg</div>
+    </div>
+    <div class="form-group">
+      <label>SpO₂ (%)</label>
+      <input type="number" id="spo2" step="1" min="50" max="100" placeholder="เช่น 98">
+      <div class="unit">%</div>
+    </div>
+    <div class="form-group">
+      <label>Consciousness</label>
+      <select id="conscious">
+        <option value="0">ปกติ / Alert</option>
+        <option value="2">ซึม / ไม่รู้สึกตัว</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Chest Retraction</label>
+      <select id="retraction">
+        <option value="0">ไม่มี</option>
+        <option value="2">มี Retraction</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Urine Output</label>
+      <select id="urine">
+        <option value="0">ปกติ (&gt;1 ml/kg/hr)</option>
+        <option value="1">ลดลง (0.5-1)</option>
+        <option value="2">น้อยมาก (&lt;0.5)</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="btn-calc" onclick="calculate()">🔍 ประเมิน SIRS / Sepsis</button>
+  <button class="btn-reset" onclick="resetForm()">↺ ล้างข้อมูล</button>
+</div>
+
+<!-- RESULT SECTION -->
+<div id="resultSection" class="result-hidden">
+
+  <!-- SIRS Alert (shown if SIRS met) -->
+  <div id="sirsAlert" class="result-hidden sepsis-alert">
+    <div class="big-icon">🚨</div>
+    <div>
+      <h3>เข้าเกณฑ์ SIRS — สงสัย Sepsis!</h3>
+      <p id="sirsAlertMsg"></p>
+    </div>
+  </div>
+
+  <!-- POPS Score Banner -->
+  <div id="scoreBanner" class="score-banner">
+    <div id="scoreCircle" class="score-circle">
+      <span id="scoreNum">0</span>
+      <span class="lbl">POPS</span>
+    </div>
+    <div class="score-info">
+      <h2 id="scoreLabel">Normal</h2>
+      <p id="scoreSub"></p>
+    </div>
+  </div>
+
+  <!-- Monitor chips -->
+  <div id="monitorChips" style="margin-bottom:14px;"></div>
+
+  <!-- Vital Details -->
+  <div class="card">
+    <div class="card-title"><div class="icon">📊</div>ผล Vital Signs ตามช่วงอายุ</div>
+    <div class="detail-grid" id="detailGrid"></div>
+  </div>
+
+  <!-- SIRS Criteria -->
+  <div class="card">
+    <div class="card-title"><div class="icon">🔬</div>เกณฑ์ SIRS (ต้องผิดปกติ ≥ 2 ข้อ)</div>
+    <div id="sirsCriteria"></div>
+  </div>
+
+  <!-- Action Card -->
+  <div class="card">
+    <div class="card-title"><div class="icon">⚡</div>การดูแลและ Action</div>
+    <div id="actionBox"></div>
+    <div class="ref-note">
+      📌 อ้างอิง: POPS (Paediatric Observation Priority Score) — POP กุมารเวชกรรม รพ.ภูเขียวเฉลิมพระเกียรติ<br>
+      SIRS criteria: ACCP/SCCM Consensus 2005 (Goldstein et al., Pediatr Crit Care Med)
+    </div>
+  </div>
+
+  <button class="btn-reset" onclick="resetForm()" style="margin-bottom:20px;">↺ ประเมินผู้ป่วยใหม่</button>
+</div>
+
+<script>
+// ============================================================
+//  POPS Reference Data (from POP กุมารเวชกรรม.xlsx)
+// ============================================================
+
+// score: [score2_low, score1_low, score0_lo, score0_hi, score1_hi, score2_hi]
+// means: <=score2_low → 2pts, <=score1_low → 1pt, <=score0_hi → 0pts,
+//        <=score1_hi → 1pt, else → 2pts
+
+const TEMP_RANGE = { lo2: 35, lo1: 36.5, hi0: 38.4, hi1: 39.5 };
+// temp: <35=2, 35-36.5=1, 36.5-38.4=0, 38.5-39.5=1, >39.5=2
+
+const SPO2_RANGE = { lo2: 90, lo1: 94, hi0: 999, hi1: 94, hi2: 90 };
+// spo2: <=90=2, 91-94=1, >95=0 (higher is better so reverse)
+
+// RR by age group [index] → [2_lo, 1_lo, 0_lo, 0_hi, 1_hi, 2_hi]
+// age groups: 0-1mo, 1mo-1yr, 1-2yr, 2-5yr, 5-10yr, 10-15yr
+const RR_GROUPS = [
+  { label:"0–1 เดือน",    lo2:30, lo1:40, hi0:58, hi1:80 },
+  { label:"1 เดือน–1 ปี", lo2:25, lo1:29, hi0:40, hi1:50 },
+  { label:"1–2 ปี",        lo2:20, lo1:24, hi0:35, hi1:50 },
+  { label:"2–5 ปี",        lo2:20, lo1:24, hi0:30, hi1:40 },
+  { label:"5–10 ปี",       lo2:15, lo1:19, hi0:25, hi1:40 },
+  { label:"10–15 ปี",      lo2:10, lo1:14, hi0:20, hi1:29 },
+];
+
+const HR_GROUPS = [
+  { label:"0–1 เดือน",    lo2:100, lo1:120, hi0:160, hi1:180 },
+  { label:"1 เดือน–1 ปี", lo2:90,  lo1:109, hi0:150, hi1:180 },
+  { label:"1–2 ปี",        lo2:80,  lo1:100, hi0:150, hi1:170 },
+  { label:"2–5 ปี",        lo2:80,  lo1:94,  hi0:140, hi1:160 },
+  { label:"5–10 ปี",       lo2:70,  lo1:79,  hi0:120, hi1:150 },
+  { label:"10–15 ปี",      lo2:50,  lo1:59,  hi0:100, hi1:130 },
+];
+
+// SBP: age groups slightly different
+// 0-1mo, 1mo-1yr, 1-10yr (formula), 10-15yr
+// For 1-10yr: normal lower = 70+2*age(yr), we'll compute
+const SBP_GROUPS = [
+  { label:"0–1 เดือน",    lo2:50,  lo1:60,  hi0:90,  hi1:100, type:"fixed" },
+  { label:"1 เดือน–1 ปี", lo2:60,  lo1:70,  hi0:90,  hi1:110, type:"fixed" },
+  { label:"1–10 ปี",       lo2:null, lo1:null, hi0:null, hi1:120, type:"formula" }, // lower: <70 → 2, 70 to 70+2*age → 1, 70+2*age to 120 → 0
+  { label:"10–15 ปี",      lo2:80,  lo1:89,  hi0:140, hi1:160, type:"fixed" },
+];
+
+// SIRS thresholds (Goldstein 2005) by age
+// tachycardia, bradycardia, tachypnea, leukocytosis cut-offs
+// We'll use POPS abnormal ranges as proxy for SIRS vital sign criteria
+const SIRS_HR = [
+  { label:"0–1 wk",    tachy:180, brady:100 },
+  { label:"1 wk–1 mo", tachy:180, brady:100 },
+  { label:"1 mo–1 yr", tachy:180, brady:90  },
+  { label:"2–5 yr",    tachy:140, brady:null },
+  { label:"6–12 yr",   tachy:130, brady:null },
+  { label:"13–18 yr",  tachy:110, brady:null },
+];
+
+const SIRS_RR = [
+  { label:"0–1 mo",    tachy:60  },
+  { label:"1 mo–1 yr", tachy:50  },
+  { label:"1–5 yr",    tachy:40  },
+  { label:"6–12 yr",   tachy:30  },
+  { label:"13–18 yr",  tachy:20  },
+];
+
+// ============================================================
+//  Age helpers
+// ============================================================
+function ageToMonths(yr, mo) { return yr * 12 + mo; }
+
+function getPopsAgeGroup(ageMonths) {
+  if (ageMonths < 1)   return 0; // 0-1mo
+  if (ageMonths < 12)  return 1; // 1mo-1yr
+  if (ageMonths < 24)  return 2; // 1-2yr
+  if (ageMonths < 60)  return 3; // 2-5yr
+  if (ageMonths < 120) return 4; // 5-10yr
+  return 5;                       // 10-15yr
+}
+
+function getSbpGroup(ageMonths) {
+  if (ageMonths < 1)   return 0;
+  if (ageMonths < 12)  return 1;
+  if (ageMonths < 120) return 2;
+  return 3;
+}
+
+function getSirsHrGroup(ageMonths) {
+  if (ageMonths < 1)  return 0;
+  if (ageMonths < 1)  return 1;
+  if (ageMonths < 12) return 2;
+  if (ageMonths < 60) return 3;
+  if (ageMonths < 144)return 4;
+  return 5;
+}
+
+function getSirsRrGroup(ageMonths) {
+  if (ageMonths < 1)  return 0;
+  if (ageMonths < 12) return 1;
+  if (ageMonths < 60) return 2;
+  if (ageMonths < 144)return 3;
+  return 4;
+}
+
+// ============================================================
+//  Scoring helpers
+// ============================================================
+function scoreVital(val, lo2, lo1, hi0, hi1) {
+  // lo2 = lower threshold for 2pts (below this)
+  // lo1 = lower threshold for 1pt
+  // hi0 = upper of normal range (0pts)
+  // hi1 = upper of 1pt range
+  if (val <= lo2) return 2;
+  if (val <= lo1) return 1;
+  if (val <= hi0) return 0;
+  if (val <= hi1) return 1;
+  return 2;
+}
+
+function scoreTemp(t) {
+  if (t < 35)   return 2;
+  if (t <= 36.4)return 1;
+  if (t <= 38.4)return 0;
+  if (t <= 39.5)return 1;
+  return 2;
+}
+
+function scoreSpo2(s) {
+  if (s <= 90) return 2;
+  if (s <= 94) return 1;
+  return 0;
+}
+
+function scoreRr(rr, grpIdx) {
+  const g = RR_GROUPS[grpIdx];
+  return scoreVital(rr, g.lo2, g.lo1, g.hi0, g.hi1);
+}
+
+function scoreHr(hr, grpIdx) {
+  const g = HR_GROUPS[grpIdx];
+  return scoreVital(hr, g.lo2, g.lo1, g.hi0, g.hi1);
+}
+
+function scoreSbp(sbp, ageMonths) {
+  const gi = getSbpGroup(ageMonths);
+  if (gi === 2) {
+    // formula: 70+2*age(yr)
+    const ageYr = ageMonths / 12;
+    const normalLow = 70 + 2 * ageYr;
+    if (sbp < 70)          return 2;
+    if (sbp < normalLow)   return 1;
+    if (sbp <= 120)        return 0;
+    if (sbp <= 130)        return 1;
+    return 2;
+  }
+  const g = SBP_GROUPS[gi];
+  return scoreVital(sbp, g.lo2, g.lo1, g.hi0, g.hi1);
+}
+
+// ============================================================
+//  SIRS criteria
+// ============================================================
+function checkSirsTemp(t) {
+  return t > 38.5 || t < 36.0;
+}
+
+function checkSirsHr(hr, ageMonths) {
+  const gi = getSirsHrGroup(ageMonths);
+  const g = SIRS_HR[gi];
+  if (hr > g.tachy) return true;
+  if (g.brady && hr < g.brady) return true;
+  return false;
+}
+
+function checkSirsRr(rr, ageMonths) {
+  const gi = getSirsRrGroup(ageMonths);
+  const g = SIRS_RR[gi];
+  return rr > g.tachy;
+}
+
+// ============================================================
+//  POPS severity
+// ============================================================
+function getSeverity(score, ageMonths) {
+  const isNewborn = ageMonths < 1;
+  if (isNewborn) {
+    if (score === 0) return { level:0, label:"Normal",           sub:"ปกติ",                      theme:"green",  monitor:"V/S q 4 hr" };
+    if (score === 1) return { level:1, label:"Alert",            sub:"เฝ้าระวัง",                   theme:"green",  monitor:"V/S q 4 hr" };
+    if (score === 2) return { level:2, label:"Semi-illness",     sub:"ป่วยปานกลาง",               theme:"yellow", monitor:"V/S q 2 hr" };
+    if (score === 3) return { level:3, label:"Critical-illness 1",sub:"ป่วยหนัก",                  theme:"orange", monitor:"V/S q 1 hr" };
+    return             { level:4, label:"Critical-illness 2",sub:"ป่วยหนักมาก",               theme:"red",    monitor:"V/S q 15 min / continuous" };
+  } else {
+    if (score === 0) return { level:0, label:"Normal",           sub:"ปกติ",                      theme:"green",  monitor:"V/S q 4 hr" };
+    if (score === 1) return { level:1, label:"Alert",            sub:"เฝ้าระวัง",                   theme:"green",  monitor:"V/S q 4 hr" };
+    if (score <= 4)  return { level:2, label:"Semi-illness",     sub:"ป่วยปานกลาง",               theme:"yellow", monitor:"V/S q 2 hr" };
+    if (score <= 6)  return { level:3, label:"Critical-illness 1",sub:"ป่วยหนัก",                  theme:"orange", monitor:"V/S q 1 hr" };
+    return             { level:4, label:"Critical-illness 2",sub:"ป่วยหนักมาก",               theme:"red",    monitor:"V/S q 15 min / continuous" };
+  }
+}
+
+// ============================================================
+//  Action text
+// ============================================================
+const ACTIONS = [
+  ["Nurse assessment"],
+  ["Nurse assessment", "แก้ไขเบื้องต้น", "Re-assessment — ถ้าเปลี่ยนเป็นเหลืองให้ Notify แพทย์"],
+  ["Notify แพทย์", "ดูแลรักษา / Tx / Mx", "ถ้า 1 ชม. ไม่เปลี่ยนแปลง → Re-notify", "ถ้าอาการคงที่ → ปรับเป็น V/S q 2 hr"],
+  ["Notify แพทย์ภายใน 30 นาที", "Tx / Mx / ดูแล", "ถ้า Monitor q 1 hr แล้วเป็นสีเหลือง → q 2 hr"],
+  ["🚨 Notify แพทย์ภายใน 15 นาที", "Tx / Mx / ดูแลทันที", "ถ้าอาการคงที่ (CI1) → q 1 hr"],
+];
+
+// ============================================================
+//  MAIN CALCULATE
+// ============================================================
+function calculate() {
+  const yr  = parseInt(document.getElementById('ageYear').value)  || 0;
+  const mo  = parseInt(document.getElementById('ageMonth').value) || 0;
+  const t   = parseFloat(document.getElementById('temp').value);
+  const hr  = parseFloat(document.getElementById('hr').value);
+  const rr  = parseFloat(document.getElementById('rr').value);
+  const sbp = parseFloat(document.getElementById('sbp').value);
+  const spo2= parseFloat(document.getElementById('spo2').value);
+  const conscious  = parseInt(document.getElementById('conscious').value);
+  const retraction = parseInt(document.getElementById('retraction').value);
+  const urine      = parseInt(document.getElementById('urine').value);
+
+  // Validate
+  if (isNaN(t) || isNaN(hr) || isNaN(rr) || isNaN(sbp) || isNaN(spo2)) {
+    alert('กรุณากรอก Vital Signs ให้ครบ (Temp, HR, RR, SBP, SpO₂)');
+    return;
+  }
+
+  const ageMonths = ageToMonths(yr, mo);
+  const grpIdx    = getPopsAgeGroup(ageMonths);
+  const ageLabel  = RR_GROUPS[grpIdx].label;
+
+  // POPS scores
+  const sTemp  = scoreTemp(t);
+  const sSpo2  = scoreSpo2(spo2);
+  const sRr    = scoreRr(rr, grpIdx);
+  const sHr    = scoreHr(hr, grpIdx);
+  const sSbp   = scoreSbp(sbp, ageMonths);
+  const totalVS = sTemp + sSpo2 + sRr + sHr + sSbp + conscious + retraction + urine;
+
+  const severity = getSeverity(totalVS, ageMonths);
+
+  // SIRS check (need ≥2 criteria)
+  const sirsTemp = checkSirsTemp(t);
+  const sirsHr   = checkSirsHr(hr, ageMonths);
+  const sirsRr   = checkSirsRr(rr, ageMonths);
+  const sirsCount = [sirsTemp, sirsHr, sirsRr].filter(Boolean).length;
+  const sirsMet   = sirsCount >= 2;
+
+  // SIRS breakdown detail text
+  function rrNormal(grpIdx) {
+    const g = RR_GROUPS[grpIdx];
+    return `${g.lo0 || g.lo1+1}–${g.hi0}`;
+  }
+
+  // Build RR normal range display
+  const rrG = RR_GROUPS[grpIdx];
+  const hrG = HR_GROUPS[grpIdx];
+
+  // ============ RENDER ============
+  document.getElementById('resultSection').classList.remove('result-hidden');
+  document.getElementById('inputCard').scrollIntoView({ behavior: 'smooth' });
+  setTimeout(() => document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+
+  // SIRS alert banner
+  const sirsAlertEl = document.getElementById('sirsAlert');
+  if (sirsMet) {
+    sirsAlertEl.classList.remove('result-hidden');
+    document.getElementById('sirsAlertMsg').textContent =
+      `เข้าเกณฑ์ ${sirsCount}/3 ข้อ — แจ้งแพทย์และประเมิน Sepsis work-up ทันที`;
+  } else {
+    sirsAlertEl.classList.add('result-hidden');
+  }
+
+  // Score banner
+  const banner = document.getElementById('scoreBanner');
+  banner.className = `score-banner theme-${severity.theme}`;
+  document.getElementById('scoreNum').textContent = totalVS;
+  document.getElementById('scoreLabel').textContent = severity.label;
+  document.getElementById('scoreSub').textContent =
+    `${severity.sub} · อายุ ${yr} ปี ${mo} เดือน (${ageLabel})`;
+
+  // Monitor chips
+  document.getElementById('monitorChips').innerHTML =
+    `<span class="monitor-chip theme-${severity.theme === 'green' ? '' : severity.theme}" 
+      style="color:${severity.theme==='green'?'#2E7D32':severity.theme==='yellow'?'#E65100':severity.theme==='orange'?'#BF360C':'#B71C1C'}">
+      ⏱ ${severity.monitor}</span>` +
+    (sirsMet ? `<span class="monitor-chip" style="color:#B71C1C">⚡ Sepsis work-up</span>` : '');
+
+  // Detail grid
+  function detailClass(score) {
+    if (score === 0) return 'normal';
+    if (score === 1) return 'warn';
+    return 'danger';
+  }
+
+  const ageYr = ageMonths / 12;
+  const normalSbpLow = getSbpGroup(ageMonths) === 2
+    ? `${(70 + 2*ageYr).toFixed(0)}` : '--';
+
+  document.getElementById('detailGrid').innerHTML = `
+    <div class="detail-item ${detailClass(sTemp)}">
+      <div class="param">🌡 Temp</div>
+      <div class="val">${t.toFixed(1)} °C</div>
+      <div class="ref">ปกติ: 36.5–38.4°C · Score: ${sTemp}</div>
+    </div>
+    <div class="detail-item ${detailClass(sSpo2)}">
+      <div class="param">💧 SpO₂</div>
+      <div class="val">${spo2} %</div>
+      <div class="ref">ปกติ: ≥95% · Score: ${sSpo2}</div>
+    </div>
+    <div class="detail-item ${detailClass(sHr)}">
+      <div class="param">❤️ HR</div>
+      <div class="val">${hr} bpm</div>
+      <div class="ref">ปกติ (${ageLabel}): ${hrG.lo1+1}–${hrG.hi0} · Score: ${sHr}</div>
+    </div>
+    <div class="detail-item ${detailClass(sRr)}">
+      <div class="param">🌬 RR</div>
+      <div class="val">${rr} /min</div>
+      <div class="ref">ปกติ (${ageLabel}): ${rrG.lo1+1}–${rrG.hi0} · Score: ${sRr}</div>
+    </div>
+    <div class="detail-item ${detailClass(sSbp)}">
+      <div class="param">🩺 SBP</div>
+      <div class="val">${sbp} mmHg</div>
+      <div class="ref">ปกติ (${ageLabel}): ${getSbpGroup(ageMonths)===2 ? `${normalSbpLow}–120` : `${SBP_GROUPS[getSbpGroup(ageMonths)].lo1+1}–${SBP_GROUPS[getSbpGroup(ageMonths)].hi0}`} · Score: ${sSbp}</div>
+    </div>
+    <div class="detail-item ${conscious>0?'danger':'normal'}">
+      <div class="param">🧠 Consciousness</div>
+      <div class="val">${conscious>0?'ซึม / ลดลง':'Alert / ปกติ'}</div>
+      <div class="ref">Score: ${conscious}</div>
+    </div>
+    ${retraction>0 ? `<div class="detail-item danger">
+      <div class="param">🫁 Retraction</div><div class="val">มี</div><div class="ref">Score: 2</div>
+    </div>` : ''}
+    ${urine>0 ? `<div class="detail-item ${urine===1?'warn':'danger'}">
+      <div class="param">💧 Urine</div>
+      <div class="val">${urine===1?'ลดลง':'น้อยมาก'}</div>
+      <div class="ref">Score: ${urine}</div>
+    </div>` : ''}
+  `;
+
+  // SIRS criteria
+  const sirsItems = [
+    { met: sirsTemp, text: `Temp: ${t.toFixed(1)}°C — ${sirsTemp ? 'ผิดปกติ (>38.5 หรือ <36°C)' : 'ปกติ'}` },
+    { met: sirsHr,   text: `HR: ${hr} bpm — ${sirsHr ? 'Tachycardia/Bradycardia' : 'ปกติ'}` },
+    { met: sirsRr,   text: `RR: ${rr} /min — ${sirsRr ? 'Tachypnea' : 'ปกติ'}` },
+  ];
+
+  document.getElementById('sirsCriteria').innerHTML = `
+    <div class="sirs-box" style="background:${sirsMet?'#FFEBEE':'#F8FAFC'};border:1.5px solid ${sirsMet?'#EF9A9A':'#E0E7EF'}">
+      <div class="sirs-title" style="color:${sirsMet?'#B71C1C':'#546E7A'}">
+        ${sirsMet ? '⚠️' : '✅'} พบ ${sirsCount} / 3 เกณฑ์ SIRS
+        ${sirsMet ? '<strong>(เข้าเกณฑ์)</strong>' : '(ยังไม่เข้าเกณฑ์)'}
+      </div>
+      ${sirsItems.map(s => `
+        <div class="sirs-item">
+          <div class="dot ${s.met ? 'dot-red' : 'dot-green'}"></div>
+          <span>${s.text}</span>
+        </div>
+      `).join('')}
+      <div class="sirs-item" style="font-size:0.75rem;color:#90A4AE;padding-top:6px;">
+        <div class="dot dot-grey"></div>
+        WBC ยังไม่ได้ประเมิน (ต้องส่ง CBC)
+      </div>
+    </div>
+    ${sirsMet ? `
+    <div style="background:#FFF3E0;border-radius:10px;padding:12px 14px;margin-top:8px;font-size:0.82rem;color:#E65100;">
+      <strong>Sepsis work-up แนะนำ:</strong><br>
+      CBC diff, Blood culture (×2), BUN/Cr, LFT, Electrolytes, Coagulogram, Lactate, CRP/PCT, UA+UC, CXR
+    </div>` : ''}
+  `;
+
+  // Action box
+  const acts = ACTIONS[severity.level] || ACTIONS[0];
+  const actionColors = ['#2E7D32','#2E7D32','#E65100','#BF360C','#B71C1C'];
+  document.getElementById('actionBox').innerHTML = `
+    <div class="action-box" style="background:${severity.theme==='green'?'#E8F5E9':severity.theme==='yellow'?'#FFF8E1':severity.theme==='orange'?'#FFF3E0':'#FFEBEE'};
+      border:1.5px solid ${severity.theme==='green'?'#A5D6A7':severity.theme==='yellow'?'#FFE082':severity.theme==='orange'?'#FFCC80':'#EF9A9A'}">
+      <div class="action-title" style="color:${actionColors[severity.level]}">
+        ⚡ Action ระดับ ${severity.label}
+      </div>
+      ${acts.map((a,i) => `
+        <div class="action-item">
+          <span class="action-num" style="color:${actionColors[severity.level]}">${i+1}.</span>
+          <span>${a}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function resetForm() {
+  ['ageYear','ageMonth','temp','hr','rr','sbp','spo2'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('conscious').selectedIndex = 0;
+  document.getElementById('retraction').selectedIndex = 0;
+  document.getElementById('urine').selectedIndex = 0;
+  document.getElementById('resultSection').classList.add('result-hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
